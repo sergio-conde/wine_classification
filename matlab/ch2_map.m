@@ -56,13 +56,21 @@ end
 % contribution of each molecule (weights scaled by the pooled within-class
 % standard deviation).
 
-structCorr = corr(model.Z, wineLD);
+structCorr = model.structCorr;
 stdCoeffs = model.V .* sqrt(diag(model.Sigma));
 fprintf('\nLD1 / LD2 share of the separation between cultivars: %.1f%% / %.1f%%\n', 100 * model.ldShare);
 fprintf('%-22s %9s %9s   %9s %9s\n', 'Molecule', 'corr LD1', 'corr LD2', 'coef LD1', 'coef LD2');
 for iMol = 1:nMolecules
     fprintf('%-22s %9.2f %9.2f   %9.2f %9.2f\n', names{iMol}, structCorr(iMol,:), stdCoeffs(iMol,:));
 end
+% The widget's controls: the dials from chapter 1, plus every molecule
+% outside the dials that drives an axis of the map with |structure
+% correlation| >= wine.sliderMinAxisCorr.
+fprintf('\nWidget controls (single molecules need |corr| >= %.1f with LD1 or LD2):\n', wine.sliderMinAxisCorr);
+for c = model.controls
+    fprintf('   %-9s %s\n', c.type, c.name);
+end
+
 axisLabels = cell(1, 2);
 for iAxis = 1:2
     [~, top] = sort(abs(structCorr(:,iAxis)), 'descend');

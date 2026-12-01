@@ -144,6 +144,78 @@
       "sliderMax": 1820.2
     }
   ],
+  "controls": [
+    {
+      "key": "phenolic",
+      "name": "Phenolic block",
+      "type": "dial",
+      "molecules": [
+        "totalPhenols",
+        "flavanoids",
+        "proanthocyanins",
+        "od280od315"
+      ],
+      "direction": [
+        0.51988420424504411,
+        0.54046666932989584,
+        0.4444954190616196,
+        0.48993878796558044
+      ],
+      "min": -3.598330786309913,
+      "max": 3.3466203846283546,
+      "sliderMin": -4.29282590340374,
+      "sliderMax": 4.0411155017221816
+    },
+    {
+      "key": "alcohol_proline",
+      "name": "Alcohol & Proline",
+      "type": "dial",
+      "molecules": [
+        "alcohol",
+        "proline"
+      ],
+      "direction": [
+        0.70710678118654746,
+        0.70710678118654746
+      ],
+      "min": -2.4796334340026336,
+      "max": 3.1311983300082487,
+      "sliderMin": -3.040716610403722,
+      "sliderMax": 3.6922815064093371
+    },
+    {
+      "key": "malicAcid_hue",
+      "name": "Malic acid & Hue",
+      "type": "dial",
+      "molecules": [
+        "malicAcid",
+        "hue"
+      ],
+      "direction": [
+        0.70710678118654746,
+        -0.70710678118654746
+      ],
+      "min": -2.8511270661260948,
+      "max": 3.0794615065169642,
+      "sliderMin": -3.4441859233904006,
+      "sliderMax": 3.67252036378127
+    },
+    {
+      "key": "colorIntensity",
+      "name": "Color intensity",
+      "type": "molecule",
+      "molecules": [
+        "colorIntensity"
+      ],
+      "direction": [
+        1
+      ],
+      "min": 1.2800000000000002,
+      "max": 13,
+      "sliderMin": 0.10799999999999987,
+      "sliderMax": 14.172
+    }
+  ],
   "cultivars": [
     {
       "id": 1,
@@ -198,6 +270,12 @@
         1.07,
         3.17,
         1095
+      ],
+      "startControls": [
+        1.5358505146807819,
+        1.4343710001777277,
+        -0.7066601361846242,
+        5.4
       ]
     },
     {
@@ -253,6 +331,12 @@
         1.04,
         2.83,
         495
+      ],
+      "startControls": [
+        0.086871916108858943,
+        -1.1845653454582781,
+        -0.715125738613803,
+        2.9
       ]
     },
     {
@@ -308,6 +392,12 @@
         0.665,
         1.66,
         627.5
+      ],
+      "startControls": [
+        -2.309781740093348,
+        -0.12491282594202383,
+        1.4925164458165372,
+        7.55
       ]
     }
   ],
@@ -562,24 +652,6 @@
       -0.898426185694835
     ]
   ],
-  "phenolicBlock": {
-    "keys": [
-      "totalPhenols",
-      "flavanoids",
-      "proanthocyanins",
-      "od280od315"
-    ],
-    "direction": [
-      0.51988420424504411,
-      0.54046666932989584,
-      0.4444954190616196,
-      0.48993878796558044
-    ],
-    "scoreMin": -3.598330786309913,
-    "scoreMax": 3.3466203846283546,
-    "sliderMin": -4.29282590340374,
-    "sliderMax": 4.0411155017221816
-  },
   "plausibility": {
     "df": 13,
     "chi2Quantile99": 27.688249610457049

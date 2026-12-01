@@ -1,8 +1,8 @@
 %% CHAPTER 1 - THE DIALS
 % Thirteen molecules describe each wine, but some can't be turned one at a
-% time: they rise and fall together. This chapter finds those groups with
-% a Pearson correlation matrix and a hierarchical clustering of the
-% molecules.
+% time: they rise and fall together. This chapter finds those groups, the
+% dials of the widget, with a Pearson correlation matrix and a hierarchical
+% clustering of the molecules.
 %
 % Requires the Statistics and Machine Learning Toolbox.
 
@@ -12,59 +12,41 @@ wine = loadWine();
 names = wine.names;
 nMolecules = numel(names);
 
-%% CORRELATION
-% Pearson correlation between every pair of molecules, across the 178
-% wines.
-
-R = corr(wine.X);
-
-%% HIERARCHICAL CLUSTERING OF THE MOLECULES
+%% DIALS
 % Two molecules are close when they are strongly correlated, whatever the
-% sign: distance = 1 - |r|. Groups are merged with average linkage, and
-% the tree is cut in the middle of its largest gap between successive merge
-% heights, the point where joining groups stops being cheap.
+% sign: distance = 1 - |r|. Groups are merged with average linkage, and the
+% tree is cut at |r| = 0.5 (wine.dialMinR): every group that survives the
+% cut is a dial (see findDials).
 
-D = 1 - abs(R);
-D(1:nMolecules+1:end) = 0;
-tree = linkage(squareform(D), 'average');
+[groups, tree, cutHeight, R] = findDials(wine.X, wine.dialMinR);
 
-heights = tree(:,3);
-[~, iGap] = max(diff(heights));
-cutHeight = mean(heights(iGap:iGap+1));
-groups = cluster(tree, 'Cutoff', cutHeight, 'Criterion', 'distance');
-
-fprintf('Cut at distance %.3f (|r| = %.2f)\n', cutHeight, 1 - cutHeight);
-for g = unique(groups)'
-    members = find(groups == g);
-    if numel(members) > 1
-        within = abs(R(members, members));
-        within = within(triu(true(numel(members)), 1));
-        fprintf('Group: %s  (|r| from %.2f to %.2f)\n', strjoin(names(members), ', '), min(within), max(within));
-    end
+fprintf('Tree cut at |r| = %.2f\n', 1 - cutHeight);
+for iGroup = 1:numel(groups)
+    members = groups{iGroup};
+    within = abs(R(members, members));
+    within = within(triu(true(numel(members)), 1));
+    fprintf('Dial: %s  (|r| from %.2f to %.2f)\n', strjoin(names(members), ', '), min(within), max(within));
 end
 
-phenolicGroup = unique(groups(wine.phenolicIdx));
-isBlock = isscalar(phenolicGroup) && isequal(find(groups == phenolicGroup)', wine.phenolicIdx);
-fprintf('The phenolic block (%s) is exactly one group: %s\n', ...
-    strjoin(names(wine.phenolicIdx), ', '), mat2str(isBlock));
+%% THE DIALS INSIDE EACH CULTIVAR
+% The dials move together across the 178 wines, largely because the
+% cultivars differ in their whole chemical profile. Inside a single
+% cultivar the correlations are weaker.
 
-%% THE BLOCK INSIDE EACH CULTIVAR
-% The block moves together across the 178 wines, largely because the
-% cultivars differ in their whole phenolic profile. Inside a single
-% cultivar the correlations are much weaker.
-
-blockPairs = nchoosek(wine.phenolicIdx, 2);
 fprintf('\n%-38s %6s', 'Pair', 'All');
 fprintf(' %11s', wine.cultivarNames{:});
 fprintf('\n');
-for iPair = 1:size(blockPairs,1)
-    pair = blockPairs(iPair,:);
-    fprintf('%-38s %6.2f', strjoin(names(pair), ' - '), R(pair(1), pair(2)));
-    for k = 1:numel(wine.cultivarNames)
-        Rk = corr(wine.X(wine.cultivar == k, pair));
-        fprintf(' %11.2f', Rk(1,2));
+for iGroup = 1:numel(groups)
+    pairs = nchoosek(groups{iGroup}, 2);
+    for iPair = 1:size(pairs,1)
+        pair = pairs(iPair,:);
+        fprintf('%-38s %6.2f', strjoin(names(pair), ' - '), R(pair(1), pair(2)));
+        for k = 1:numel(wine.cultivarNames)
+            Rk = corr(wine.X(wine.cultivar == k, pair));
+            fprintf(' %11.2f', Rk(1,2));
+        end
+        fprintf('\n');
     end
-    fprintf('\n');
 end
 
 %% FIGURES
@@ -77,7 +59,7 @@ box off
 xlabel('Distance (1 - |r|)')
 title('Ch1: molecules that move together')
 
-% Heatmap in dendrogram order, so the phenolic block sits as one square.
+% Heatmap in dendrogram order, so each dial sits as one square.
 figure('Name', 'Ch1 - correlation heatmap');
 order = fliplr(leafOrder);
 imagesc(R(order, order)); hold on
@@ -85,15 +67,13 @@ clim([-1 1]); colormap(gca, divergingMap(256)); axis square
 cb = colorbar; cb.Label.String = 'Pearson r';
 set(gca, 'XTick', 1:nMolecules, 'XTickLabel', names(order), 'XTickLabelRotation', 45, ...
     'YTick', 1:nMolecules, 'YTickLabel', names(order), 'TickLength', [0 0])
-blockPos = sort(find(ismember(order, wine.phenolicIdx)));
-if all(diff(blockPos) == 1)
-    rectangle('Position', [blockPos(1)-0.5, blockPos(1)-0.5, numel(blockPos), numel(blockPos)], ...
+for iGroup = 1:numel(groups)
+    pos = sort(find(ismember(order, groups{iGroup})));
+    rectangle('Position', [pos(1)-0.5, pos(1)-0.5, numel(pos), numel(pos)], ...
         'EdgeColor', 'k', 'LineWidth', 2.5)
-else
-    warning('The phenolic block is not contiguous in the dendrogram order.');
 end
 hold off
-title('Ch1: correlation between molecules, phenolic block outlined')
+title('Ch1: correlation between molecules, dials outlined')
 
 %% LOCAL FUNCTIONS
 

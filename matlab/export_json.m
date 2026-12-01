@@ -1,15 +1,17 @@
 %% EXPORT JSON
 % Writes the three files the widget reads, in data/:
 %   model.json    everything needed to classify a wine in the browser:
-%                 scaler, class scores, map projection, phenolic block,
-%                 slider ranges, starting wines, plausibility cutoff
+%                 scaler, class scores, map projection, the widget's
+%                 controls (dials and single-molecule sliders), starting
+%                 wines, plausibility cutoff
 %   wines.json    the 178 wines: raw values, cultivar, position on the map
 %   recipes.json  for every origin -> target pair of cultivars, the naive,
 %                 sparse and realistic recipes at P(target) >= 0.5 and 0.9
 %
 % All model quantities are in standardized units (z = (x - mean) ./ sd,
-% with the sample standard deviation, n - 1). Vectors follow the order of
-% model.features. Cultivars are numbered 1-3 as in the data.
+% with the sample standard deviation, n - 1). Molecule vectors follow the
+% order of model.features, control vectors the order of model.controls.
+% Cultivars are numbered 1-3 as in the data.
 %
 % Requires the Statistics and Machine Learning Toolbox and the
 % Optimization Toolbox.
@@ -23,7 +25,7 @@ nCultivars = numel(wine.cultivarNames);
 outDir = fullfile(fileparts(mfilename('fullpath')), '..', 'data');
 
 % Sliders may go a little beyond the observed range (10% of it on each
-% side), but never below zero: no molecule can have a negative amount.
+% side), but a molecule never below zero.
 sliderMargin = 0.10;
 thresholds = [0.5 0.9];
 chi2Cut = chi2inv(0.99, nMolecules);
@@ -44,6 +46,29 @@ for iMol = 1:nMolecules
     features(iMol).sliderMax = xMax(iMol) + sliderMargin * xSpan(iMol);
 end
 
+% Controls. A dial's value is the wine's score on its direction, in
+% standard deviations: setting it to s moves its molecules to
+% z = z0 + (s - s0) * direction, where s0 is the starting wine's score. A
+% single-molecule slider's value is the molecule's raw amount.
+observed = model.controlValues(model.Z);
+controls = struct('key', {model.controls.key}, 'name', {model.controls.name}, ...
+    'type', {model.controls.type});
+for iCtrl = 1:numel(controls)
+    c = model.controls(iCtrl);
+    controls(iCtrl).molecules = wine.keys(c.idx);
+    controls(iCtrl).direction = num2cell(c.direction);   % always a JSON list
+    controls(iCtrl).min = min(observed(:,iCtrl));
+    controls(iCtrl).max = max(observed(:,iCtrl));
+    if strcmp(c.type, 'dial')
+        span = controls(iCtrl).max - controls(iCtrl).min;
+        controls(iCtrl).sliderMin = controls(iCtrl).min - sliderMargin * span;
+        controls(iCtrl).sliderMax = controls(iCtrl).max + sliderMargin * span;
+    else
+        controls(iCtrl).sliderMin = features(c.idx).sliderMin;
+        controls(iCtrl).sliderMax = features(c.idx).sliderMax;
+    end
+end
+
 % Each cultivar starts the widget from its median wine.
 medians = zeros(nCultivars, nMolecules);
 cultivars = struct('id', num2cell(1:nCultivars), 'name', wine.cultivarNames);
@@ -55,26 +80,15 @@ for k = 1:nCultivars
     cultivars(k).b = model.b(k);
     cultivars(k).centroidLD = model.centroidsLD(k,:);
     cultivars(k).startRaw = medians(k,:);
+    cultivars(k).startControls = model.controlValues(model.standardize(medians(k,:)));
 end
-
-% The phenolic slider moves its four molecules together along the block's
-% joint direction; its value is the block score in standardized units.
-dialScores = model.Z(:,wine.phenolicIdx) * model.phenolicDir;
-dialSpan = max(dialScores) - min(dialScores);
-phenolicBlock = struct( ...
-    'keys', {wine.keys(wine.phenolicIdx)}, ...
-    'direction', model.phenolicDir', ...
-    'scoreMin', min(dialScores), ...
-    'scoreMax', max(dialScores), ...
-    'sliderMin', min(dialScores) - sliderMargin * dialSpan, ...
-    'sliderMax', max(dialScores) + sliderMargin * dialSpan);
 
 modelJson = struct( ...
     'features', features, ...
+    'controls', controls, ...
     'cultivars', cultivars, ...
     'pooledCovariance', model.Sigma, ...
     'ldProjection', model.V, ...
-    'phenolicBlock', phenolicBlock, ...
     'plausibility', struct('df', nMolecules, 'chi2Quantile99', chi2Cut));
 writeJson(fullfile(outDir, 'model.json'), modelJson);
 
@@ -89,18 +103,21 @@ end
 writeJson(fullfile(outDir, 'wines.json'), struct('features', {wine.keys}, 'wines', wines));
 
 %% recipes.json
+% Only the realistic recipe is a slider setting the reader can reproduce;
+% naive and sparse move molecules freely, so their controlsEnd is just
+% where the sliders would read, not how the recipe was built.
 
 kinds = {'L2', 'naive'; 'L1', 'sparse'; 'real', 'realistic'};
-pairs = struct('origin', {}, 'target', {}, 'startRaw', {}, 'recipes', {});
+pairs = struct('origin', {}, 'target', {}, 'startRaw', {}, 'controlsStart', {}, 'recipes', {});
 for origin = 1:nCultivars
     z0 = model.standardize(medians(origin,:));
     for target = setdiff(1:nCultivars, origin)
         recipes = struct('threshold', {}, 'kind', {}, 'feasible', {}, 'deltaZ', {}, ...
-            'endRaw', {}, 'changed', {}, 'posterior', {}, 'l2Size', {}, ...
+            'endRaw', {}, 'changed', {}, 'controlsEnd', {}, 'posterior', {}, 'l2Size', {}, ...
             'mahalanobisCost', {}, 'plausibilityD2', {}, 'nearestCultivar', {}, 'implausible', {});
         for pTarget = thresholds
             for iKind = 1:size(kinds,1)
-                [delta, ~, ok] = solveRecipe(kinds{iKind,1}, z0, model, target, pTarget, wine.phenolicIdx);
+                [delta, ~, ok] = solveRecipe(kinds{iKind,1}, z0, model, target, pTarget);
                 zEnd = z0 + delta;
                 [d2, kNear] = model.nearestMahal2(zEnd);
                 recipes(end+1) = struct( ...
@@ -110,19 +127,20 @@ for origin = 1:nCultivars
                     'deltaZ', delta, ...
                     'endRaw', model.toRaw(zEnd), ...
                     'changed', {wine.keys(abs(delta) > 1e-6)}, ...
+                    'controlsEnd', model.controlValues(zEnd), ...
                     'posterior', model.posterior(zEnd), ...
                     'l2Size', norm(delta), ...
                     'mahalanobisCost', sqrt(delta / model.Sigma * delta'), ...
                     'plausibilityD2', d2, ...
                     'nearestCultivar', kNear, ...
                     'implausible', d2 > chi2Cut); %#ok<SAGROW>
-                fprintf('%s -> %s  P>=%.1f  %-9s  feasible=%d  changed=%2d  P(target)=%.3f  d2=%5.1f\n', ...
+                fprintf('%-10s -> %-10s  P>=%.1f  %-9s  feasible=%d  changed=%2d  P(target)=%.3f  d2=%5.1f\n', ...
                     wine.cultivarNames{origin}, wine.cultivarNames{target}, pTarget, kinds{iKind,2}, ...
                     ok, sum(abs(delta) > 1e-6), recipes(end).posterior(target), d2);
             end
         end
-        pairs(end+1) = struct('origin', origin, 'target', target, ...
-            'startRaw', medians(origin,:), 'recipes', recipes); %#ok<SAGROW>
+        pairs(end+1) = struct('origin', origin, 'target', target, 'startRaw', medians(origin,:), ...
+            'controlsStart', model.controlValues(z0), 'recipes', recipes); %#ok<SAGROW>
     end
 end
 writeJson(fullfile(outDir, 'recipes.json'), struct('thresholds', thresholds, 'pairs', pairs));

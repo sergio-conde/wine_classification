@@ -1,15 +1,20 @@
 function wine = loadWine()
-% LOADWINE  UCI Wine recognition data plus the metadata shared by every
-% chapter: 178 wines, 13 chemical measurements, three cultivars.
+% LOADWINE  UCI Wine recognition data plus the metadata and story settings
+% shared by every chapter: 178 wines, 13 chemical measurements, three
+% cultivars.
 %
-%   wine.X              178 x 13 raw measurements
-%   wine.cultivar       178 x 1 cultivar label (1-3)
-%   wine.names          display names of the 13 molecules
-%   wine.keys           short identifiers used in the exported JSON
-%   wine.units          units, where known ('' = not documented in the
-%                       dataset)
-%   wine.cultivarNames  names of cultivars 1-3
-%   wine.phenolicIdx    columns of the phenolic block (chapter 1)
+%   wine.X                  178 x 13 raw measurements
+%   wine.cultivar           178 x 1 cultivar label (1-3)
+%   wine.names              display names of the 13 molecules
+%   wine.keys               short identifiers used in the exported JSON
+%   wine.units              units, where known ('' = not documented in the
+%                           dataset)
+%   wine.cultivarNames      names of cultivars 1-3
+%   wine.dialMinR           molecules correlated at |r| >= dialMinR form a
+%                           dial and move together (chapter 1)
+%   wine.sliderMinAxisCorr  a molecule outside every dial gets its own
+%                           slider only if it drives an axis of the map
+%                           at least this strongly (chapter 2)
 
 dataFile = fullfile(fileparts(mfilename('fullpath')), '..', 'data', 'wine.data');
 raw = readmatrix(dataFile, 'FileType', 'text');
@@ -28,8 +33,6 @@ wine.units = {'% vol','','','','mg/L','','','','','','','','mg/L'};
 % Barolo is the wine made from the Nebbiolo grape.
 wine.cultivarNames = {'Barolo','Grignolino','Barbera'};
 
-% Total phenols, flavanoids, proanthocyanins and OD280/OD315: the four
-% molecules that rise and fall together across the 178 wines (see
-% ch1_dials.m).
-wine.phenolicIdx = [6 7 9 12];
+wine.dialMinR = 0.5;
+wine.sliderMinAxisCorr = 0.7;
 end

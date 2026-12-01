@@ -1,14 +1,17 @@
-function [delta, margin, ok] = solveRecipe(kind, z0, model, target, pTarget, phenolicIdx)
+function [delta, margin, ok] = solveRecipe(kind, z0, model, target, pTarget)
 % SOLVERECIPE  Smallest change delta (standardized units) to the wine z0
 % that makes the model call it the target cultivar with probability
 % pTarget.
 %
-%   kind 'L2'   smallest overall move, all molecules free (QP)
-%        'L1'   fewest molecules changed (LP)
-%        'real' values stay within the observed ranges, the phenolic block
-%               moves as one unit, and the cost is the Mahalanobis
-%               distance, so moves against the natural correlations
-%               between molecules cost more (QP)
+%   kind 'L2'   naive: smallest overall move, every molecule free (QP)
+%        'L1'   sparse: fewest molecules changed, every molecule free (LP)
+%        'real' realistic: only the widget's controls can move (each dial
+%               moves its molecules together, plus the single-molecule
+%               sliders; every other molecule stays put), values stay
+%               within the observed ranges, and the cost is the
+%               Mahalanobis distance, so moves against the natural
+%               correlations between molecules cost more (QP). The result
+%               is a slider setting the reader can reproduce.
 %
 % Requiring the target's score to beat every other score by a margin is a
 % set of linear constraints, so each recipe is an exact QP or LP. With
@@ -18,12 +21,12 @@ function [delta, margin, ok] = solveRecipe(kind, z0, model, target, pTarget, phe
 
 lo = log(pTarget / (1 - pTarget));
 hi = log(2 * pTarget / (1 - pTarget));
-[delta, ok] = solveForMargin(kind, hi, z0, model, target, phenolicIdx);
+[delta, ok] = solveForMargin(kind, hi, z0, model, target);
 margin = hi;
 if ~ok, return, end
 for iter = 1:60
     mid = (lo + hi) / 2;
-    [dMid, okMid] = solveForMargin(kind, mid, z0, model, target, phenolicIdx);
+    [dMid, okMid] = solveForMargin(kind, mid, z0, model, target);
     pMid = model.posterior(z0 + dMid);
     if okMid && pMid(target) >= pTarget
         hi = mid; delta = dMid; margin = mid;
@@ -33,7 +36,7 @@ for iter = 1:60
 end
 end
 
-function [delta, ok] = solveForMargin(kind, margin, z0, model, target, phenolicIdx)
+function [delta, ok] = solveForMargin(kind, margin, z0, model, target)
 % One recipe for a fixed margin.
 nMol = numel(z0);
 others = setdiff(1:size(model.W,1), target);
@@ -50,13 +53,8 @@ switch kind
         [u, ~, flag] = linprog(ones(2*nMol,1), [A -A], c, [], [], zeros(2*nMol,1), [], lpOpts);
         if flag > 0, delta = u(1:nMol) - u(nMol+1:end); end
     case 'real'
-        % delta = E * u: each non-phenolic molecule moves freely, while the
-        % four phenolic molecules share a single step along the phenolic
-        % direction.
-        freeIdx = setdiff(1:nMol, phenolicIdx);
-        E = zeros(nMol, numel(freeIdx) + 1);
-        E(freeIdx, 1:numel(freeIdx)) = eye(numel(freeIdx));
-        E(phenolicIdx, end) = model.phenolicDir;
+        % delta = E * u, with u the move of each control.
+        E = model.controlMatrix;
         H = 2 * (E' / model.Sigma * E);
         H = (H + H') / 2;
         Abox = [E; -E];

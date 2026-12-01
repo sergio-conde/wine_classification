@@ -10,8 +10,15 @@ function model = fitWineModel(wine)
 %                 prior, and linear class scores s = z*W' + b';
 %                 posterior(z) gives the cultivar probabilities
 %   Map:          V (13 x 2) projects onto LD1-LD2, toLD(z) = z*V;
-%                 centroidsLD; ldShare (share of between-class variance)
-%   Phenolic dial: phenolicDir, the joint direction of the phenolic block
+%                 centroidsLD; ldShare (share of between-class variance);
+%                 structCorr, how strongly each molecule moves with each
+%                 axis
+%   Controls:     the widget's sliders. dials (groups of molecules that
+%                 move together, each along its joint direction) plus
+%                 single molecules that drive an axis of the map.
+%                 controlMatrix (13 x nControls) turns control moves into
+%                 molecule moves; controlValues(z) reads the slider
+%                 positions of a wine
 %   Plausibility: mahal2(z, mu) and nearestMahal2(z)
 
 X = wine.X;
@@ -72,16 +79,54 @@ prior = model.prior;
 model.posteriorLD = @(l) softmaxRows(-0.5 * ((l(:,1) - centroids(:,1)').^2 + ...
     (l(:,2) - centroids(:,2)').^2) + log(prior)');
 
-%% Phenolic dial
-% The joint direction of the phenolic block is the first principal
-% component of its 4 standardized molecules, signed so that turning the
-% dial up raises all four.
+model.structCorr = corr(Z, model.toLD(Z));
 
-[eigVecs, eigValsPhen] = eig(corr(X(:, wine.phenolicIdx)));
-[topVal, top] = max(diag(eigValsPhen));
-phenolicDir = eigVecs(:, top);
-model.phenolicDir = phenolicDir * sign(sum(phenolicDir));
-model.phenolicShare = topVal / numel(wine.phenolicIdx);
+%% Controls: dials and single-molecule sliders
+% A dial is a group of molecules that rise and fall together (see
+% findDials and chapter 1). It moves its molecules along their joint
+% direction: the first principal component of the group's standardized
+% molecules, signed so that turning the dial up raises the group's first
+% molecule. A dial's position is the wine's score on that direction, in
+% standard deviations.
+%
+% A molecule outside every dial gets its own slider only if it drives an
+% axis of the map strongly (|structure correlation| >= sliderMinAxisCorr);
+% the rest stay at the starting wine's values.
+
+nMolecules = size(X, 2);
+groups = findDials(X, wine.dialMinR);
+controls = struct('key', {}, 'name', {}, 'type', {}, 'idx', {}, 'direction', {}, 'share', {});
+for iGroup = 1:numel(groups)
+    idx = groups{iGroup};
+    [eigVecs, eigValsGroup] = eig(corr(X(:, idx)));
+    [topVal, top] = max(diag(eigValsGroup));
+    direction = eigVecs(:, top)';
+    direction = direction * sign(direction(1));
+    if numel(idx) > 2 && ismember('flavanoids', wine.keys(idx))
+        key = 'phenolic';
+        name = 'Phenolic block';
+    else
+        key = strjoin(wine.keys(idx), '_');
+        name = strjoin(wine.names(idx), ' & ');
+    end
+    controls(end+1) = struct('key', key, 'name', name, 'type', 'dial', 'idx', idx, ...
+        'direction', direction, 'share', topVal / numel(idx)); %#ok<AGROW>
+end
+
+inDial = ismember(1:nMolecules, [groups{:}]);
+drivesAxis = max(abs(model.structCorr), [], 2)' >= wine.sliderMinAxisCorr;
+for iMol = find(~inDial & drivesAxis)
+    controls(end+1) = struct('key', wine.keys{iMol}, 'name', wine.names{iMol}, ...
+        'type', 'molecule', 'idx', iMol, 'direction', 1, 'share', 1); %#ok<AGROW>
+end
+model.controls = controls;
+
+controlMatrix = zeros(nMolecules, numel(controls));
+for iCtrl = 1:numel(controls)
+    controlMatrix(controls(iCtrl).idx, iCtrl) = controls(iCtrl).direction;
+end
+model.controlMatrix = controlMatrix;
+model.controlValues = @(z) readControls(z, controls, model.xMean, model.xStd);
 
 %% Plausibility
 % Squared Mahalanobis distance (pooled within-class covariance) from each
@@ -97,6 +142,20 @@ function p = softmaxRows(s)
 % Row-wise softmax, shifted by the row maximum for numerical stability.
 s = s - max(s, [], 2);
 p = exp(s) ./ sum(exp(s), 2);
+end
+
+function values = readControls(z, controls, xMean, xStd)
+% Slider positions of each row of z: a dial reads the wine's score on its
+% direction (standard deviations); a single molecule reads its raw value.
+values = zeros(size(z,1), numel(controls));
+for iCtrl = 1:numel(controls)
+    c = controls(iCtrl);
+    if strcmp(c.type, 'dial')
+        values(:,iCtrl) = z(:, c.idx) * c.direction';
+    else
+        values(:,iCtrl) = z(:, c.idx) * xStd(c.idx) + xMean(c.idx);
+    end
+end
 end
 
 function [d2Min, kMin] = nearestMean(z, classMeans, Sigma)

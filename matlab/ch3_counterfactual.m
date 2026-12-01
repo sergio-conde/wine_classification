@@ -6,9 +6,11 @@
 %   3b  The minimal recipe: the smallest change that makes the model call
 %       the wine a Barolo with probability >= pTarget, measured two ways:
 %       L2 (smallest overall move) and L1 (fewest molecules changed).
-%   3c  Reality check: the same question with values kept inside the
-%       observed ranges, the phenolic block moving as one unit, and the
-%       cost measured with the Mahalanobis distance.
+%   3c  Reality check: the same question using only the widget's controls
+%       (each dial moves its group of molecules together), with values
+%       kept inside the observed ranges and the cost measured with the
+%       Mahalanobis distance. The answer is a slider setting the reader
+%       can reproduce.
 %
 % Requires the Statistics and Machine Learning Toolbox and the
 % Optimization Toolbox.
@@ -19,7 +21,9 @@ wine = loadWine();
 model = fitWineModel(wine);
 names = wine.names;
 nMolecules = numel(names);
-phenolicIdx = wine.phenolicIdx;
+controls = model.controls;
+phenolic = controls(strcmp({controls.key}, 'phenolic'));
+phenolicIdx = phenolic.idx;
 
 % The heist: make a Grignolino (cultivar 2) read as a Barolo (cultivar 1)
 % with at least 90% probability.
@@ -30,8 +34,16 @@ pTarget = 0.9;
 % The phenolic dial: a wine's position is its score on the joint direction
 % of the phenolic block.
 dialDir = zeros(1, nMolecules);
-dialDir(phenolicIdx) = model.phenolicDir;
-dialScores = model.Z(:,phenolicIdx) * model.phenolicDir;
+dialDir(phenolicIdx) = phenolic.direction;
+dialScores = model.Z(:,phenolicIdx) * phenolic.direction';
+
+fprintf('Widget controls (molecule: weight on the control''s direction):\n');
+for iCtrl = 1:numel(controls)
+    c = controls(iCtrl);
+    loadings = arrayfun(@(i) sprintf('%s %+.2f', names{c.idx(i)}, c.direction(i)), 1:numel(c.idx), ...
+        'UniformOutput', false);
+    fprintf('   %-24s %-9s %s\n', c.name, c.type, strjoin(loadings, ', '));
+end
 
 %% STARTING WINES
 % The heist starts from the median Grignolino (median of each molecule),
@@ -61,7 +73,7 @@ for iStart = 1:numel(starts)
     %% 3a - turn the phenolic dial across its observed range
     % Only the four phenolic molecules move; the other nine stay at the
     % starting wine's values.
-    dialStart = z0(phenolicIdx) * model.phenolicDir;
+    dialStart = z0(phenolicIdx) * phenolic.direction';
     dial = linspace(min(dialScores), max(dialScores), 201)';
     pathZ = z0 + (dial - dialStart) * dialDir;
     pathPost = model.posterior(pathZ);
@@ -85,7 +97,7 @@ for iStart = 1:numel(starts)
     % solveRecipe for the exact formulations).
     recipes = struct('name', {'L2 (naive)', 'L1 (sparse)', 'Realistic'}, 'kind', {'L2', 'L1', 'real'});
     for iRec = 1:numel(recipes)
-        [delta, margin, ok] = solveRecipe(recipes(iRec).kind, z0, model, target, pTarget, phenolicIdx);
+        [delta, margin, ok] = solveRecipe(recipes(iRec).kind, z0, model, target, pTarget);
         recipes(iRec).delta = delta;
         recipes(iRec).ok = ok;
         if ~ok
@@ -107,6 +119,14 @@ for iStart = 1:numel(starts)
                 rangeFlag = 'OUT';
             end
             fprintf('   %-22s %9.3f %+9.3f %9.3f %7s\n', names{iMol}, x0(iMol), x1(iMol) - x0(iMol), x1(iMol), rangeFlag);
+        end
+        if strcmp(recipes(iRec).kind, 'real')
+            fprintf('   Slider settings (dials in SD units, molecules in raw units):\n');
+            c0 = model.controlValues(z0);
+            c1 = model.controlValues(zEnd);
+            for iCtrl = 1:numel(controls)
+                fprintf('   %-22s %9.3f -> %9.3f\n', controls(iCtrl).name, c0(iCtrl), c1(iCtrl));
+            end
         end
     end
     starts(iStart).pathLD = pathLD;
