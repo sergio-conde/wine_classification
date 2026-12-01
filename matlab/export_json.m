@@ -1,5 +1,5 @@
 %% EXPORT JSON
-% Writes the three files the widget reads, in data/:
+% Writes the four files the story page and its widget read, in data/:
 %   model.json    everything needed to classify a wine in the browser:
 %                 scaler, class scores, map projection, the widget's
 %                 controls (dials and single-molecule sliders), starting
@@ -7,6 +7,10 @@
 %   wines.json    the 178 wines: raw values, cultivar, position on the map
 %   recipes.json  for every origin -> target pair of cultivars, the naive,
 %                 sparse and realistic recipes at P(target) >= 0.5 and 0.9
+%   figures.json  what the story's figures need beyond the model:
+%                 correlation matrix and molecule tree (chapter 1),
+%                 leave-one-out and k-means results, axis composition
+%                 (chapter 2)
 %
 % All model quantities are in standardized units (z = (x - mean) ./ sd,
 % with the sample standard deviation, n - 1). Molecule vectors follow the
@@ -88,6 +92,7 @@ modelJson = struct( ...
     'controls', controls, ...
     'cultivars', cultivars, ...
     'pooledCovariance', model.Sigma, ...
+    'pooledPrecision', inv(model.Sigma), ...
     'ldProjection', model.V, ...
     'plausibility', struct('df', nMolecules, 'chi2Quantile99', chi2Cut));
 writeJson(fullfile(outDir, 'model.json'), modelJson);
@@ -144,6 +149,31 @@ for origin = 1:nCultivars
     end
 end
 writeJson(fullfile(outDir, 'recipes.json'), struct('thresholds', thresholds, 'pairs', pairs));
+
+%% figures.json
+% Chapter 1: Pearson correlations, the molecule tree and the dendrogram
+% order. In the tree, ids 1-13 are the molecules (in features order) and
+% id 13+i is the cluster formed by merge i; height is 1 - |r|.
+% Chapter 2: leave-one-out and k-means results, and how strongly each
+% molecule moves with each axis of the map (structure correlations).
+
+[~, tree, ~, R, order] = findDials(wine.X, wine.dialMinR);
+merges = struct('left', num2cell(tree(:,1)), 'right', num2cell(tree(:,2)), ...
+    'height', num2cell(tree(:,3)));
+
+v = validateModel(model, wine);
+misclassified = struct('row', num2cell(v.misclassified), ...
+    'cultivar', num2cell(wine.cultivar(v.misclassified)), ...
+    'predicted', num2cell(v.looPredicted(v.misclassified)));
+
+figuresJson = struct( ...
+    'correlation', struct('r', R, 'order', {wine.keys(order)}, ...
+        'dialMinR', wine.dialMinR, 'merges', merges), ...
+    'validation', struct('looAccuracy', v.looAccuracy, 'misclassified', misclassified, ...
+        'kmeans', struct('kRange', v.kRange, 'meanSilhouette', v.meanSilhouette, ...
+            'k', v.kBest, 'agreement', v.kmeansAgreement, 'ari', v.kmeansARI)), ...
+    'axes', struct('structCorr', model.structCorr, 'ldShare', model.ldShare));
+writeJson(fullfile(outDir, 'figures.json'), figuresJson);
 
 %% LOCAL FUNCTIONS
 

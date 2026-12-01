@@ -18,7 +18,7 @@ nMolecules = numel(names);
 % tree is cut at |r| = 0.5 (wine.dialMinR): every group that survives the
 % cut is a dial (see findDials).
 
-[groups, tree, cutHeight, R] = findDials(wine.X, wine.dialMinR);
+[groups, tree, cutHeight, R, order] = findDials(wine.X, wine.dialMinR);
 
 fprintf('Tree cut at |r| = %.2f\n', 1 - cutHeight);
 for iGroup = 1:numel(groups)
@@ -52,8 +52,7 @@ end
 %% FIGURES
 
 figure('Name', 'Ch1 - dendrogram of the molecules');
-[~, ~, leafOrder] = dendrogram(tree, 0, 'Labels', names, 'Orientation', 'left', ...
-    'ColorThreshold', cutHeight);
+dendrogram(tree, 0, 'Labels', names, 'Orientation', 'left', 'ColorThreshold', cutHeight);
 xline(cutHeight, 'k:');
 box off
 xlabel('Distance (1 - |r|)')
@@ -61,7 +60,6 @@ title('Ch1: molecules that move together')
 
 % Heatmap in dendrogram order, so each dial sits as one square.
 figure('Name', 'Ch1 - correlation heatmap');
-order = fliplr(leafOrder);
 imagesc(R(order, order)); hold on
 clim([-1 1]); colormap(gca, divergingMap(256)); axis square
 cb = colorbar; cb.Label.String = 'Pearson r';

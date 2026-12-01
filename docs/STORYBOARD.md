@@ -137,7 +137,7 @@ One map, a handful of dials, and an honest readout. It runs entirely in the brow
 
 ## Code architecture
 
-MATLAB is the canonical analysis, Python is a verified port, and the widget only consumes JSON. The whole story stands on Sergio's strongest language.
+MATLAB is the canonical analysis, Python is a verified port, and the portfolio page (story figures and widget) only consumes JSON. The whole story stands on Sergio's strongest language.
 
 &#91;embedded content: repo architecture · MATLAB canonical, Python port, JS widget\]
 
@@ -154,27 +154,33 @@ The JSON files are the contract between the three parts. If MATLAB and Python bo
 
 | File | Holds | Used by |
 | --- | --- | --- |
-| `model.json` | Feature names + units, scaler mean/SD, observed and slider ranges, controls (dials and single-molecule sliders: molecules, direction, ranges), per cultivar: name, prior, class mean, W and b, map centroid, starting wine and its slider positions; pooled covariance, LD projection (13 × 2), plausibility cutoff | Widget, parity test |
-| `wines.json` | 178 wines: raw values, cultivar, LD1, LD2 | Widget map, parity test |
+| `model.json` | Feature names + units, scaler mean/SD, observed and slider ranges, controls (dials and single-molecule sliders: molecules, direction, ranges), per cultivar: name, prior, class mean, W and b, map centroid, starting wine and its slider positions; pooled covariance and its inverse, LD projection (13 × 2), plausibility cutoff | Widget, chapter 2–3 figures, parity test |
+| `wines.json` | 178 wines: raw values, cultivar, LD1, LD2 | Widget map, chapter 2 map, parity test |
 | `recipes.json` | Per origin → target pair and threshold (0.5, 0.9): naive, sparse and realistic recipes, with the molecule changes, end slider positions, probabilities and plausibility | Chapter 3 figures, widget's recipe button |
+| `figures.json` | Chapter 1: Pearson correlation matrix, molecule tree and dendrogram order. Chapter 2: leave-one-out accuracy and the misclassified wines, k-means results, structure correlations of LD1/LD2 | Chapter 1–2 figures, parity test |
+
+All story figures are drawn in the browser from these files, so they share the portfolio's fonts and palette. Chapter 3a's dial path and probability curve need no extra file: the page computes them with the same model maths as the widget.
 
 **Repo layout**
 
 ```
 matlab/   ch1_dials.m · ch2_map.m · ch3_counterfactual.m · export_json.m
-          + shared: loadWine · fitWineModel · findDials · solveRecipe · drawLDMap
+          + shared: loadWine · fitWineModel · findDials · validateModel · solveRecipe · drawLDMap
 python/   port (after v1) · test_parity.py
-web/      widget (consumes data/*.json)
-data/     wine.data · model.json · wines.json · recipes.json
-keep_exploring/   everything cut from the story
+data/     wine.data · model.json · wines.json · recipes.json · figures.json
+keep_exploring/   optional extra analyses, a possible complement to the story
+archive/  the exploratory phase (also tagged v0-exploration)
 ```
+
+The widget is not built here: it is a React component that lives only in the portfolio.
 
 **Portfolio integration (scondeinsights, Next.js App Router)**
 
-- One folder per project: `app/projects/wine/` holds `page.mdx` (the story) and the components it uses, such as `WineHeist.tsx` marked `'use client'`.
+- The story lives at `/projects/wine-heist`. One folder per project under the route group `app/projects/(stories)/`, which gives every project page the same layout without touching the `/projects` index: `app/projects/(stories)/wine-heist/` holds `page.mdx` (the story), its own components (figures and `WineHeist.tsx`, marked `'use client'`) and its data.
 - Prose in MDX through the official `@next/mdx` package: the story reads as text, and components drop in where they belong (`<WineHeist />`).
-- Data in `public/data/wine/*.json`, copied from the analysis repo's `data/`. The analysis repo stays the source of truth.
-- The Projects grid reads one registry file, `content/projects.ts` (slug, title, one-line hook, tags, status, thumbnail). A new project = one folder + one registry entry.
+- Data in `app/projects/(stories)/wine-heist/data/*.json`, imported by the components rather than fetched, copied from the analysis repo's `data/` with `npm run sync:wine`. The analysis repo stays the source of truth.
+- The Projects grid reads one registry file, `content/projects.ts` (slug, title, one-line hook, tags, status). A new project = one folder + one registry entry.
+- Components shared by several projects go to `app/components/`; anything specific to one story stays in its folder.
 - Remove the empty root `posts/` and `projects/` folders. Blog posts later follow the same pattern under `app/blog/<slug>/page.mdx`.
 - Static by default: no API routes, no database.
 

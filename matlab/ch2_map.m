@@ -3,7 +3,7 @@
 % discriminant model (LDA) on the 13 standardized molecules draws three
 % territories on a two-axis map, the same map the reader plays on in
 % chapter 3. k-means, which never sees the labels, serves as an
-% independent check that the territories are real.
+% independent check that the territories are real (see validateModel).
 %
 % Requires the Statistics and Machine Learning Toolbox.
 
@@ -28,17 +28,20 @@ fprintf('Max |posterior(LD map) - posterior(13D)|: %.2e\n', ...
     max(abs(model.posteriorLD(wineLD) - postFit), [], 'all'));
 
 %% HOW WELL THE MAP SEPARATES THE CULTIVARS
-% Leave-one-out: each wine is classified by a model that never saw it.
+% Leave-one-out accuracy, plus k-means as a check that never sees the
+% labels (see validateModel).
 
-looMdl = fitcdiscr(model.Z, wine.cultivar, 'DiscrimType', 'linear', ...
-    'Prior', 'empirical', 'Leaveout', 'on');
-looPred = kfoldPredict(looMdl);
-wrong = find(looPred ~= wine.cultivar);
+v = validateModel(model, wine);
+wrong = v.misclassified;
 fprintf('\nLeave-one-out accuracy: %.2f%% (%d of %d wines misclassified)\n', ...
-    100 * mean(looPred == wine.cultivar), numel(wrong), numel(wine.cultivar));
+    100 * v.looAccuracy, numel(wrong), numel(wine.cultivar));
 for iRow = wrong'
-    fprintf('   row %d: %s classified as %s\n', iRow, cultivarNames{wine.cultivar(iRow)}, cultivarNames{looPred(iRow)});
+    fprintf('   row %d: %s classified as %s\n', iRow, cultivarNames{wine.cultivar(iRow)}, cultivarNames{v.looPredicted(iRow)});
 end
+fprintf('k-means: best k = %d (mean silhouette %s for k = %s)\n', v.kBest, ...
+    mat2str(round(v.meanSilhouette, 3)), mat2str(v.kRange));
+fprintf('k-means agrees with the cultivars for %.1f%% of the wines (ARI %.3f)\n', ...
+    100 * v.kmeansAgreement, v.kmeansARI);
 
 % On the map, the Euclidean distance between centroids equals the
 % Mahalanobis distance between cultivar means.
@@ -77,33 +80,6 @@ for iAxis = 1:2
     axisLabels{iAxis} = sprintf('LD%d (%s)', iAxis, strjoin(names(top(1:3)), ', '));
 end
 
-%% K-MEANS AS AN INDEPENDENT CHECK
-% k-means on the 13 standardized molecules, without the labels. The number
-% of clusters is the one with the highest mean silhouette. Agreement with
-% the cultivars uses the best one-to-one matching of clusters to cultivars,
-% and the adjusted Rand index (1 = identical groupings, 0 = chance).
-
-rng(0)
-kRange = 2:8;
-meanSilhouette = zeros(size(kRange));
-clusterIds = zeros(numel(wine.cultivar), numel(kRange));
-for iK = 1:numel(kRange)
-    clusterIds(:,iK) = kmeans(model.Z, kRange(iK), 'Replicates', 20);
-    meanSilhouette(iK) = mean(silhouette(model.Z, clusterIds(:,iK)));
-end
-[~, best] = max(meanSilhouette);
-kBest = kRange(best);
-fprintf('\nk-means: best k = %d (mean silhouette %s for k = %s)\n', kBest, ...
-    mat2str(round(meanSilhouette, 3)), mat2str(kRange));
-
-if kBest == 3
-    idx = clusterIds(:,best);
-    matchings = perms(1:3);
-    agreement = arrayfun(@(m) mean(matchings(m, idx)' == wine.cultivar), 1:size(matchings,1));
-    fprintf('k-means agrees with the cultivars for %.1f%% of the wines (ARI %.3f)\n', ...
-        100 * max(agreement), adjustedRandIndex(wine.cultivar, idx));
-end
-
 %% FIGURES
 
 figure('Name', 'Ch2 - the LDA map');
@@ -113,23 +89,10 @@ plot(model.centroidsLD(:,1), model.centroidsLD(:,2), 'k+', 'MarkerSize', 14, 'Li
 plot(wineLD(wrong,1), wineLD(wrong,2), 'ko', 'MarkerSize', 10, 'LineWidth', 1.5, ...
     'DisplayName', 'Misclassified (leave-one-out)')
 xlabel(axisLabels{1}); ylabel(axisLabels{2})
-title(sprintf('Ch2: three territories, %.2f%% leave-one-out accuracy', 100 * mean(looPred == wine.cultivar)))
+title(sprintf('Ch2: three territories, %.2f%% leave-one-out accuracy', 100 * v.looAccuracy))
 
 figure('Name', 'Ch2 - what LD1 and LD2 are made of');
 barh(structCorr)
 set(gca, 'YTick', 1:nMolecules, 'YTickLabel', names, 'YDir', 'reverse', 'Box', 'off')
 xlabel('Correlation with the axis'); legend('LD1', 'LD2', 'Location', 'best')
 title('Ch2: what each axis of the map is made of')
-
-%% LOCAL FUNCTIONS
-
-function ari = adjustedRandIndex(a, b)
-% Adjusted Rand index between two groupings, from their contingency table.
-pairs = @(n) n .* (n - 1) / 2;
-table = crosstab(a, b);
-sumCells = sum(pairs(table(:)));
-sumRows = sum(pairs(sum(table, 2)));
-sumCols = sum(pairs(sum(table, 1)));
-expected = sumRows * sumCols / pairs(numel(a));
-ari = (sumCells - expected) / ((sumRows + sumCols) / 2 - expected);
-end
