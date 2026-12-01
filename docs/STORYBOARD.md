@@ -21,7 +21,7 @@ Eight beats, built backwards from the widget: each one teaches the reader someth
 | Beat | Reader takeaway | Figure | Minimal analysis |
 | --- | --- | --- | --- |
 | Hook | Pick a wine, get a molecule | Title + teaser of a wine crossing a border | None |
-| Ch 1 · The dials | 13 molecules, but some move as one dial | Correlation heatmap with the phenolic block outlined | One correlation + hierarchical clustering on 1 − abs(r) |
+| Ch 1 · The dials | 13 molecules, but some move as one dial | Correlation heatmap with the three dials outlined | One correlation + hierarchical clustering on 1 − abs(r) |
 | Ch 2 · The map | Chemistry alone draws three territories | LDA map with coloured decision regions | LDA + leave-one-out accuracy; k-means as one sentence |
 | Ch 3a · The obvious dial | The model's top molecule isn't always the one *this* wine needs | Path on the map + P(class) curve along the dial | LDA posterior along the phenolic direction |
 | Ch 3b · The recipe | The smallest change that crosses the border | Before/after bars per molecule | Counterfactual solver (L2, L1) |
@@ -31,12 +31,20 @@ Eight beats, built backwards from the widget: each one teaches the reader someth
 
 ## Chapter 1 — The dials
 
-**The reader learns:** some molecules can't be turned one at a time. Total phenols, flavonoids, OD280/OD315 and proanthocyanins rise and fall as a block, the *phenolic cluster*. This is why one widget slider moves all four together.
+**The reader learns:** some molecules can't be turned one at a time. Cutting the clustering at |r| ≥ 0.5 leaves three groups that rise and fall together, the *dials*:
+
+- **Phenolic block:** total phenols, flavonoids, OD280/OD315 and proanthocyanins (|r| 0.52–0.86).
+- **Alcohol & proline** (r = 0.64).
+- **Malic acid & hue** (r = −0.56): when one goes up, the other goes down.
+
+This is why each widget slider moves a whole dial, not a single molecule.
 
 **Keeps:**
 
-- One correlation heatmap (pick Pearson or Spearman, not both), with the phenolic block outlined.
-- Hierarchical clustering on 1 − abs(r) as the evidence behind the outline, in one sentence or a small dendrogram.
+- One Pearson correlation heatmap, ordered by the dendrogram, with the three dials outlined.
+- Hierarchical clustering on 1 − abs(r) (average linkage, cut at |r| = 0.5) as the evidence behind the outlines, in one sentence or a small dendrogram. The phenolic block doesn't depend on the exact cut: any threshold between 0.46 and 0.59 gives the same four molecules.
+
+**Copy note:** the dials move together *across* the 178 wines, largely because the cultivars differ in their whole chemical profile. Inside a single cultivar they are weaker, and alcohol & proline barely correlate at all (r = 0.04 within Grignolino). That's fine for the heist, which is precisely a move between cultivars, but the copy should not suggest the molecules are locked together inside every bottle.
 
 **Moves to Keep exploring:** the Pearson vs Spearman comparison, Bonferroni correction, per-attribute distributions, the parallel-coordinates plot by cultivar.
 
@@ -50,7 +58,8 @@ Eight beats, built backwards from the widget: each one teaches the reader someth
 
 - LDA on all 13 standardized attributes, shown as an LD1–LD2 map with coloured decision regions. This is the same canvas the widget uses.
 - One number: **98.88% leave-one-out accuracy** (2 of 178 wines misclassified), next to the 98.9% originally published for this dataset.
-- k-means as one sentence of validation: without labels it still finds k = 3 and agrees with the cultivars 88% of the time. The territories are real, not imposed by the labels.
+- k-means as one sentence of validation: on the 13 standardized molecules, without labels, it still finds k = 3 (highest mean silhouette) and agrees with the cultivars for 96.6% of the wines (adjusted Rand index 0.897). The territories are real, not imposed by the labels.
+- How to read the axes: LD1 is mostly flavonoids, OD280/OD315 and total phenols (69% of the separation); LD2 is mostly alcohol, colour intensity and proline (31%).
 - Mahalanobis distances between cultivar means: 1–2 = 5.34 (closest), 2–3 = 5.98, 1–3 = 7.75. This sets up chapter 3: turning a 2 into a 1 should be the cheapest crossing.
 
 **Technical note worth one line on the page:** with three classes LDA has exactly two discriminants, so the LD1–LD2 map holds everything the classifier uses. It is the model, not a lossy projection of it.
@@ -72,13 +81,13 @@ The climax runs in three acts on one guided example, turning a typical Cultivar 
 **3b · The minimal recipe.** Invert the question: what is the smallest change that makes LDA call this wine a Cultivar 1 with P ≥ 0.9?
 
 - Everything is linear: "target score beats every other score by a margin" is a set of linear constraints. So L2 (smallest overall move, standardized units) is a QP, and L1 (fewest molecules) is an LP. Both are solved exactly.
-- The L1 version is the promise kept, literally: *change these 2 molecules by this much.*
+- The L1 version is the promise kept, literally: *change this one molecule by this much.* For the median Grignolino it is proline alone, from 495 to 1305.
 - Figure: before/after bars per molecule, in real units (% vol, mg/L).
 
 **3c · Reality check.** Cheap on paper isn't the same as possible in a bottle.
 
-- Constraints: values stay inside the observed range; the phenolic block moves as a unit; cost measured with Mahalanobis on the within-class covariance.
-- Figure: the naive, sparse and realistic recipes side by side. Chapter 1's "single dial" pays off here.
+- Constraints: only the widget's controls can move (each dial moves its molecules together, plus colour intensity; every other molecule stays put); values stay inside the observed range; cost measured with Mahalanobis on the within-class covariance. The realistic recipe is therefore a slider setting the reader can reproduce.
+- Figure: the naive, sparse and realistic recipes side by side. Chapter 1's dials pay off here.
 - Plausibility test, reused by the widget: Mahalanobis distance to the nearest cultivar beyond the chi-square 99th percentile (13 df) means "no wine in the dataset looks like this".
 
 **Then the hand-off:** "Now you try." The widget opens with the same wine and the same map.
@@ -97,9 +106,9 @@ One map, a handful of dials, and an honest readout. It runs entirely in the brow
 **Controls**
 
 - Start from: *a typical Cultivar 1 / 2 / 3 wine* (class median). Target: any other cultivar.
-- Sliders, shown in real units: **Phenolic block** (one slider, moves four molecules together), **Alcohol**, **Proline**, **Colour intensity**, **Malic acid**. The other molecules stay at the starting wine's values.
-- The final slider set follows chapter 3: every molecule an L1 recipe uses gets a slider.
-- Buttons: *Show me the minimal recipe* (animates to the precomputed recipe) and *Reset*.
+- Sliders: **Phenolic block**, **Alcohol & proline** and **Malic acid & hue** (the three dials from chapter 1, each moving its molecules together) and **Colour intensity**. The other molecules stay at the starting wine's values.
+- Slider rule: every dial found in chapter 1 is one slider. A molecule outside the dials gets its own slider only if it drives an axis of the map (|structure correlation| ≥ 0.7 with LD1 or LD2); today that is only colour intensity.
+- Buttons: *Show me the minimal recipe* (animates the sliders to the precomputed realistic recipe) and *Reset*.
 
 **Readouts**
 
@@ -128,7 +137,7 @@ One map, a handful of dials, and an honest readout. It runs entirely in the brow
 
 ## Code architecture
 
-MATLAB is the canonical analysis, Python is a verified port, and the widget only consumes JSON. The whole story stands on Sergio's strongest language.
+MATLAB is the canonical analysis, Python is a verified port, and the portfolio page (story figures and widget) only consumes JSON. The whole story stands on Sergio's strongest language.
 
 &#91;embedded content: repo architecture · MATLAB canonical, Python port, JS widget\]
 
@@ -145,26 +154,33 @@ The JSON files are the contract between the three parts. If MATLAB and Python bo
 
 | File | Holds | Used by |
 | --- | --- | --- |
-| `model.json` | Feature names + units, scaler mean/SD, class means, pooled covariance, W and b per class, priors, LD projection (13 × 2), phenolic direction, slider ranges, cultivar names | Widget, parity test |
-| `wines.json` | 178 wines: raw values, cultivar, LD1, LD2 | Widget map, parity test |
-| `recipes.json` | Per origin → target pair: naive, sparse and realistic recipes, with P(target) and plausibility | Chapter 3 figures, widget's recipe button |
+| `model.json` | Feature names + units, scaler mean/SD, observed and slider ranges, controls (dials and single-molecule sliders: molecules, direction, ranges), per cultivar: name, prior, class mean, W and b, map centroid, starting wine and its slider positions; pooled covariance and its inverse, LD projection (13 × 2), plausibility cutoff | Widget, chapter 2–3 figures, parity test |
+| `wines.json` | 178 wines: raw values, cultivar, LD1, LD2 | Widget map, chapter 2 map, parity test |
+| `recipes.json` | Per origin → target pair and threshold (0.5, 0.9): naive, sparse and realistic recipes, with the molecule changes, end slider positions, probabilities and plausibility | Chapter 3 figures, widget's recipe button |
+| `figures.json` | Chapter 1: Pearson correlation matrix, molecule tree and dendrogram order. Chapter 2: leave-one-out accuracy and the misclassified wines, k-means results, structure correlations of LD1/LD2 | Chapter 1–2 figures, parity test |
+
+All story figures are drawn in the browser from these files, so they share the portfolio's fonts and palette. Chapter 3a's dial path and probability curve need no extra file: the page computes them with the same model maths as the widget.
 
 **Repo layout**
 
 ```
 matlab/   ch1_dials.m · ch2_map.m · ch3_counterfactual.m · export_json.m
+          + shared: loadWine · fitWineModel · findDials · validateModel · solveRecipe · drawLDMap
 python/   port (after v1) · test_parity.py
-web/      widget (consumes data/*.json)
-data/     wine.data · model.json · wines.json · recipes.json
-keep_exploring/   everything cut from the story
+data/     wine.data · model.json · wines.json · recipes.json · figures.json
+keep_exploring/   optional extra analyses, a possible complement to the story
+archive/  the exploratory phase (also tagged v0-exploration)
 ```
+
+The widget is not built here: it is a React component that lives only in the portfolio.
 
 **Portfolio integration (scondeinsights, Next.js App Router)**
 
-- One folder per project: `app/projects/wine/` holds `page.mdx` (the story) and the components it uses, such as `WineHeist.tsx` marked `'use client'`.
+- The story lives at `/projects/wine-heist`. One folder per project under the route group `app/projects/(stories)/`, which gives every project page the same layout without touching the `/projects` index: `app/projects/(stories)/wine-heist/` holds `page.mdx` (the story), its own components (figures and `WineHeist.tsx`, marked `'use client'`) and its data.
 - Prose in MDX through the official `@next/mdx` package: the story reads as text, and components drop in where they belong (`<WineHeist />`).
-- Data in `public/data/wine/*.json`, copied from the analysis repo's `data/`. The analysis repo stays the source of truth.
-- The Projects grid reads one registry file, `content/projects.ts` (slug, title, one-line hook, tags, status, thumbnail). A new project = one folder + one registry entry.
+- Data in `app/projects/(stories)/wine-heist/data/*.json`, imported by the components rather than fetched, copied from the analysis repo's `data/` with `npm run sync:wine`. The analysis repo stays the source of truth.
+- The Projects grid reads one registry file, `content/projects.ts` (slug, title, one-line hook, tags, status). A new project = one folder + one registry entry.
+- Components shared by several projects go to `app/components/`; anything specific to one story stays in its folder.
 - Remove the empty root `posts/` and `projects/` folders. Blog posts later follow the same pattern under `app/blog/<slug>/page.mdx`.
 - Static by default: no API routes, no database.
 
@@ -179,7 +195,7 @@ Chapter 3 gets built first in code: the climax decides what chapters 1 and 2 hav
 - [x] Correlation shown in chapter 1: Pearson. Spearman gives the same picture (it differs by at most 0.08 within the phenolic block). The copy should say the block moves together *across* the 178 wines: within each cultivar it is much weaker.
 - [x] Starting wine: the class median, so the result speaks for the typical wine rather than for whichever wines the dataset happens to hold. The real wine closest to the median is kept as a robustness check. The same rule applies to all three cultivars in the widget.
 - [ ] "Crossed the border" threshold: P ≥ 0.5 or P ≥ 0.9.
-- [ ] Final slider set, after the L1 recipes.
+- [x] Final slider set: the sliders follow the associations found in chapter 1, not the molecules an L1 recipe happens to use. Every dial is one slider (phenolic block, alcohol & proline, malic acid & hue); a molecule outside the dials gets its own slider only if it drives an axis of the map (|structure correlation| ≥ 0.7), which today is colour intensity. This keeps the game flexible without straying far from how real wines are built, and the realistic recipe uses only these controls.
 
 **Build order**
 
