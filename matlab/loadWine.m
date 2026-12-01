@@ -1,0 +1,35 @@
+function wine = loadWine()
+% LOADWINE  UCI Wine recognition data plus the metadata shared by every
+% chapter: 178 wines, 13 chemical measurements, three cultivars.
+%
+%   wine.X              178 x 13 raw measurements
+%   wine.cultivar       178 x 1 cultivar label (1-3)
+%   wine.names          display names of the 13 molecules
+%   wine.keys           short identifiers used in the exported JSON
+%   wine.units          units, where known ('' = not documented in the
+%                       dataset)
+%   wine.cultivarNames  names of cultivars 1-3
+%   wine.phenolicIdx    columns of the phenolic block (chapter 1)
+
+dataFile = fullfile(fileparts(mfilename('fullpath')), '..', 'data', 'wine.data');
+raw = readmatrix(dataFile, 'FileType', 'text');
+wine.cultivar = raw(:,1);
+wine.X = raw(:,2:14);
+
+wine.names = {'Alcohol','Malic acid','Ash','Alcalinity of ash','Magnesium', ...
+    'Total phenols','Flavanoids','Nonflavanoid phenols','Proanthocyanins', ...
+    'Color intensity','Hue','OD280/OD315','Proline'};
+wine.keys = {'alcohol','malicAcid','ash','ashAlcalinity','magnesium', ...
+    'totalPhenols','flavanoids','nonflavanoidPhenols','proanthocyanins', ...
+    'colorIntensity','hue','od280od315','proline'};
+wine.units = {'% vol','','','','mg/L','','','','','','','','mg/L'};
+
+% Cultivar names follow Forina et al. (1986), the source of the UCI data.
+% Barolo is the wine made from the Nebbiolo grape.
+wine.cultivarNames = {'Barolo','Grignolino','Barbera'};
+
+% Total phenols, flavanoids, proanthocyanins and OD280/OD315: the four
+% molecules that rise and fall together across the 178 wines (see
+% ch1_dials.m).
+wine.phenolicIdx = [6 7 9 12];
+end
