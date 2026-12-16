@@ -51,13 +51,13 @@ The other files are shared functions. `loadWine` holds the data and the settings
 varieties, told as a story that non-experts can follow.
 
 **The analysis.** The first exploration (`archive/v0-exploration`) is mostly my
-own MATLAB code, written on 15+ years of MATLAB practice. The current version
+own MATLAB code, backed by 15+ years of MATLAB practice. The current version
 was built with Claude Code, which wrote the analysis and web code, proposed
 options and ran checks. I directed it and made the methodological decisions:
 using the groups of molecules as the sliders, where to cut the dendrogram and
-why, which loose molecule gets its own slider, checking the synthetic median
-against the closest real wine, and treating the χ² cutoff as a yardstick
-rather than a wall. I also questioned the results; one of those questions
+why, which loose molecule gets its own slider, starting from the typical
+(median) wine rather than a convenient real one, and treating the χ² cutoff as
+a yardstick rather than a wall. I also questioned the results; one of those questions
 became a script of its own, the check on where to cut the tree.
 
 **The story.** I wrote the core of it myself first, as a single paragraph in
@@ -69,8 +69,8 @@ I reviewed every sentence, number and figure before publishing.
 
 **Review went both ways.** The AI caught inconsistencies in my drafts, such as
 a method detail that didn't match the code, and I caught and corrected its
-errors, such as a sentence that overstated a result. I keep a log of
-decisions and their reasoning as I go.
+errors, such as a sentence that overstated a result. Decisions and their
+reasoning are recorded in [`docs/STORYBOARD.md`](docs/STORYBOARD.md).
 
 **Next.** A Python port, checked against the MATLAB results, as part of my
 own learning.
