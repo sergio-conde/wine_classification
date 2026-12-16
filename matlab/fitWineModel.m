@@ -15,7 +15,7 @@ function model = fitWineModel(wine)
 %                 axis
 %   Controls:     the widget's sliders. dials (groups of molecules that
 %                 move together, each along its joint direction) plus
-%                 single molecules that drive an axis of the map.
+%                 single molecules that closely follow an axis of the map.
 %                 controlMatrix (13 x nControls) turns control moves into
 %                 molecule moves; controlValues(z) reads the slider
 %                 positions of a wine
@@ -89,8 +89,8 @@ model.structCorr = corr(Z, model.toLD(Z));
 % molecule. A dial's position is the wine's score on that direction, in
 % standard deviations.
 %
-% A molecule outside every dial gets its own slider only if it drives an
-% axis of the map strongly (|structure correlation| >= sliderMinAxisCorr);
+% A molecule outside every dial gets its own slider only if it closely
+% follows an axis of the map (|structure correlation| >= sliderMinAxisCorr);
 % the rest stay at the starting wine's values.
 
 nMolecules = size(X, 2);
@@ -114,8 +114,8 @@ for iGroup = 1:numel(groups)
 end
 
 inDial = ismember(1:nMolecules, [groups{:}]);
-drivesAxis = max(abs(model.structCorr), [], 2)' >= wine.sliderMinAxisCorr;
-for iMol = find(~inDial & drivesAxis)
+followsAxis = max(abs(model.structCorr), [], 2)' >= wine.sliderMinAxisCorr;
+for iMol = find(~inDial & followsAxis)
     controls(end+1) = struct('key', wine.keys{iMol}, 'name', wine.names{iMol}, ...
         'type', 'molecule', 'idx', iMol, 'direction', 1, 'share', 1); %#ok<AGROW>
 end

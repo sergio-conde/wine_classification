@@ -107,7 +107,7 @@ One map, a handful of dials, and an honest readout. It runs entirely in the brow
 
 - Start from: *a typical Cultivar 1 / 2 / 3 wine* (class median). Target: any other cultivar.
 - Sliders: **Phenolic block**, **Alcohol & proline** and **Malic acid & hue** (the three dials from chapter 1, each moving its molecules together) and **Colour intensity**. The other molecules stay at the starting wine's values.
-- Slider rule: every dial found in chapter 1 is one slider. A molecule outside the dials gets its own slider only if it drives an axis of the map (|structure correlation| ≥ 0.7 with LD1 or LD2); today that is only colour intensity.
+- Slider rule: every dial found in chapter 1 is one slider. A molecule outside the dials gets its own slider only if it closely follows an axis of the map (|structure correlation| ≥ 0.7 with LD1 or LD2); today that is only colour intensity.
 - Buttons: *Show me the minimal recipe* (animates the sliders to the precomputed realistic recipe) and *Reset*.
 
 **Readouts**
@@ -193,9 +193,10 @@ Chapter 3 gets built first in code: the climax decides what chapters 1 and 2 hav
 - [x] Cultivar names: 1 = Barolo (Nebbiolo grape), 2 = Grignolino, 3 = Barbera. Inferred from the class counts (59 / 71 / 48) and row order of Forina et al. (1986), of which the UCI data is a 13-variable subset, and consistent with the chemistry. A final check against a citable source is still pending (Sergio).
 - [x] Guided pair: 2 → 1. The 3a check confirmed the hypothesis: along the whole observed range of the phenolic dial, P(1) never rises above 0.000 for the median cultivar-2 wine.
 - [x] Correlation shown in chapter 1: Pearson. Spearman gives the same picture (it differs by at most 0.08 within the phenolic block). The copy should say the block moves together *across* the 178 wines: within each cultivar it is much weaker.
+- [x] Dial threshold: |r| = 0.5, a convention (moderate correlation) that falls inside one of the three widest gaps of the dendrogram. The widest gap would leave a single pair, total phenols and flavanoids, close to a redundancy. The dials are reasonable rather than unquestionable: resampling the wines brings back each one in 68–93% of the cases, and the three together, with no extra group, in 38% (`matlab/ch1_threshold.m`).
 - [x] Starting wine: the class median, so the result speaks for the typical wine rather than for whichever wines the dataset happens to hold. The real wine closest to the median is kept as a robustness check. The same rule applies to all three cultivars in the widget.
 - [ ] "Crossed the border" threshold: P ≥ 0.5 or P ≥ 0.9.
-- [x] Final slider set: the sliders follow the associations found in chapter 1, not the molecules an L1 recipe happens to use. Every dial is one slider (phenolic block, alcohol & proline, malic acid & hue); a molecule outside the dials gets its own slider only if it drives an axis of the map (|structure correlation| ≥ 0.7), which today is colour intensity. This keeps the game flexible without straying far from how real wines are built, and the realistic recipe uses only these controls.
+- [x] Final slider set: the sliders follow the associations found in chapter 1, not the molecules an L1 recipe happens to use. Every dial is one slider (phenolic block, alcohol & proline, malic acid & hue); a molecule outside the dials gets its own slider only if it closely follows an axis of the map (|structure correlation| ≥ 0.7), which today is colour intensity. This keeps the game flexible without straying far from how real wines are built, and the realistic recipe uses only these controls.
 
 **Build order**
 

@@ -16,7 +16,8 @@ nMolecules = numel(names);
 % Two molecules are close when they are strongly correlated, whatever the
 % sign: distance = 1 - |r|. Groups are merged with average linkage, and the
 % tree is cut at |r| = 0.5 (wine.dialMinR): every group that survives the
-% cut is a dial (see findDials).
+% cut is a dial (see findDials). The checks behind that threshold are in
+% ch1_threshold.
 
 [groups, tree, cutHeight, R, order] = findDials(wine.X, wine.dialMinR);
 
