@@ -147,7 +147,7 @@ The JSON files are the contract between the three parts. If MATLAB and Python bo
 
 - One script per chapter. Every figure in the story comes from exactly one function. No figure in the story means no code in v1.
 - Toolboxes: Statistics and Machine Learning (`fitcdiscr`, `linkage`) and Optimization (`linprog`, `quadprog`). The Python port also lets readers without a MATLAB licence run it.
-- README wording: *"Analysis built in MATLAB, my primary language for 15+ years. A Python port with parity tests is included as part of my ongoing migration."* If the widget is built with AI assistance, say so there too.
+- README wording: *"The analysis is in MATLAB, my primary language for 15+ years. A Python port, checked against the MATLAB results, is planned as part of my learning."* Update it once the port exists. The README also says what was built with AI assistance.
 - Portfolio tags: `MATLAB` · `Python (port)` · `JavaScript`.
 
 **JSON contract**
