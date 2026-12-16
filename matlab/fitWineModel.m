@@ -107,7 +107,10 @@ for iGroup = 1:numel(groups)
         name = 'Phenolic block';
     else
         key = strjoin(wine.keys(idx), '_');
-        name = strjoin(wine.names(idx), ' & ');
+        % 'Alcohol & proline': only the first word keeps its capital
+        % (names like OD280/OD315 stay as they are).
+        rest = regexprep(wine.names(idx(2:end)), '^([A-Z])(?=[a-z])', '${lower($1)}');
+        name = strjoin([wine.names(idx(1)), rest], ' & ');
     end
     controls(end+1) = struct('key', key, 'name', name, 'type', 'dial', 'idx', idx, ...
         'direction', direction, 'share', topVal / numel(idx)); %#ok<AGROW>

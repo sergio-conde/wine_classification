@@ -108,7 +108,7 @@ One map, a handful of dials, and an honest readout. It runs entirely in the brow
 - Start from: *a typical Cultivar 1 / 2 / 3 wine* (class median). Target: any other cultivar.
 - Sliders: **Phenolic block**, **Alcohol & proline** and **Malic acid & hue** (the three dials from chapter 1, each moving its molecules together) and **Colour intensity**. The other molecules stay at the starting wine's values.
 - Slider rule: every dial found in chapter 1 is one slider. A molecule outside the dials gets its own slider only if it closely follows an axis of the map (|structure correlation| ≥ 0.7 with LD1 or LD2); today that is only colour intensity.
-- Buttons: *Show me the minimal recipe* (animates the sliders to the precomputed realistic recipe) and *Reset*.
+- Buttons: *Show me the realistic recipe* (animates the sliders to the precomputed realistic recipe) and *Reset*.
 
 **Readouts**
 
