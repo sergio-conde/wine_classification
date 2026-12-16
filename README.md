@@ -60,8 +60,9 @@ why, which loose molecule gets its own slider, starting from the typical
 a yardstick rather than a wall. I also questioned the results; one of those questions
 became a script of its own, the check on where to cut the tree.
 
-**The story.** I wrote the core of it myself first, as a single paragraph in
-Spanish: the alchemist's wish, wines as small pieces of information, rigor as
+**The story.** A first version was already online when I decided it should be
+told differently. I wrote the core of the current one myself, as a single
+paragraph in Spanish: the alchemist's wish, wines as small pieces of information, rigor as
 what turns a wish into the best alternative within reach, and the limits of
 what's possible. I then used Claude to turn it into chapters in English and
 edit them, adding details and corrections as short notes along the way.
