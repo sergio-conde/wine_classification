@@ -1,42 +1,69 @@
-# wine_classification
+# The Wine Heist
 
-Different approaches to classify wine based on their chemical composition.
+*Tell me which wine you like, and I'll tell you which molecule to change.*
 
-## Dataset
+[![The Wine Heist: what would it take to turn a Grignolino into a Barolo?](docs/wine-heist.png)](https://www.condeocazionez.com/projects/wine-heist)
 
-The data in `data/` is the classic [Wine recognition dataset](https://archive.ics.uci.edu/ml/datasets/wine), the result of a chemical analysis of wines grown in the same region of Italy but derived from three different cultivars.
+If you prefer another variety of wine, how close could yours get to it, and what would it take? This repository holds the analysis behind that story: 178 Italian wines, three varieties, 13 chemical measurements each.
 
-- **Instances:** 178 wines (class 1: 59, class 2: 71, class 3: 48)
-- **Attributes:** 13 continuous chemical measurements, plus a class label (1–3) identifying the cultivar
-- **Missing values:** none
+**[Read the story and turn the dials yourself →](https://www.condeocazionez.com/projects/wine-heist)**
 
-Attributes:
+## What it finds
 
-1. Alcohol
-2. Malic acid
-3. Ash
-4. Alcalinity of ash
-5. Magnesium
-6. Total phenols
-7. Flavanoids
-8. Nonflavanoid phenols
-9. Proanthocyanins
-10. Color intensity
-11. Hue
-12. OD280/OD315 of diluted wines
-13. Proline
+1. **The molecules don't move alone.** Three groups rise and fall together, like dials wired to each other: a phenolic block, alcohol & proline, and malic acid & hue.
+2. **Chemistry alone tells the varieties apart.** A linear discriminant model places 176 of 178 wines in the right variety when it has never seen them (leave-one-out, 98.9%).
+3. **The obvious dial fails.** Turning the phenolic block, the most important group in the model, never makes a typical Grignolino read as a Barolo.
+4. **A realistic recipe exists.** On paper, a 164% jump in proline is enough. Moving along the dials, the way these wines differ, lands closer to a typical Barolo.
 
-Files:
+The method has a name in industry: a *counterfactual explanation*. It answers "what would need to change for this customer not to leave?" just as well.
 
-- `data/wine.data` — the raw data, one wine per row, first column is the class label
-- `data/wine.names` — full dataset documentation
-- `data/Index` — UCI repository index file
+## Run it
 
-## Structure
+You need MATLAB with the Statistics and Machine Learning Toolbox and the Optimization Toolbox. It was last run on R2024a. From the `matlab/` folder, run any of these scripts on its own:
 
-- `python/` — Python approaches (pandas, scikit-learn, etc.)
-- `matlab/` — MATLAB approaches
+| Script | What it answers |
+| --- | --- |
+| `ch1_dials` | Which molecules move together? |
+| `ch1_threshold` | Why is the tree of molecules cut at \|r\| = 0.5, and how solid are the dials? |
+| `ch2_map` | Can chemistry alone tell the varieties apart, and what separates them? |
+| `ch3_counterfactual` | Does the phenolic dial work? What is the smallest change that does? (chapters 3 and 4 of the story) |
+| `export_json` | Writes the four JSON files that the web page reads |
 
-## License
+The other files are shared functions. `loadWine` holds the data and the settings of the story, and `fitWineModel` builds the model that every chapter uses.
 
-See [LICENSE](LICENSE).
+## What's in the repository
+
+- `matlab/`: the analysis, one script per chapter.
+- `data/`: the original dataset, and the JSON files exported for the page (`model`, `wines`, `recipes`, `figures`). Nothing is trained in the browser: the page only applies the exported model.
+- `docs/STORYBOARD.md`: the plan of the story and the decisions behind it.
+- `archive/v0-exploration/`: the first exploration, before it became a story.
+
+## Good to know
+
+- **There is no taste in the data.** This is a thought experiment about what the chemistry would need to look like, not advice for a winemaker.
+- **The dials describe how the varieties differ**, not laws of wine chemistry. Within a single variety, most of these links are weaker.
+- **The names of the varieties are inferred.** The dataset only labels them 1, 2 and 3. Barolo, Grignolino and Barbera match the counts and the chemistry reported in the original study.
+- **Several measurements have no documented units**, so most changes are given in standard deviations.
+
+## How it was made
+
+What I did:
+
+- **The story:** the initial concept and how to tell it.
+- **The exploration:** the first look at the data, kept in `archive/v0-exploration/`.
+- **The decisions:** which methods to use and where to set the thresholds.
+- **The verification:** checking that the results hold.
+
+The current version of the code and the web page were built with AI assistance (Claude Code), following those decisions.
+
+The analysis is in MATLAB, my primary language for 15+ years. A Python port, checked against the MATLAB results, is planned as part of my learning.
+
+## Data and license
+
+The data is the [Wine dataset](https://archive.ics.uci.edu/dataset/109/wine) from the UCI Machine Learning Repository, based on Forina et al. (1986) and shared under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Its original documentation is in `data/wine.names`.
+
+The code is under the [MIT license](LICENSE).
+
+---
+
+Made by [Sergio Conde-Ocazionez](https://www.condeocazionez.com).
