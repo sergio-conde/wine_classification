@@ -168,7 +168,7 @@
     },
     {
       "key": "alcohol_proline",
-      "name": "Alcohol & Proline",
+      "name": "Alcohol & proline",
       "type": "dial",
       "molecules": [
         "alcohol",
@@ -185,7 +185,7 @@
     },
     {
       "key": "malicAcid_hue",
-      "name": "Malic acid & Hue",
+      "name": "Malic acid & hue",
       "type": "dial",
       "molecules": [
         "malicAcid",
