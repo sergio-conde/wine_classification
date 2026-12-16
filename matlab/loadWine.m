@@ -13,8 +13,8 @@ function wine = loadWine()
 %   wine.dialMinR           molecules correlated at |r| >= dialMinR form a
 %                           dial and move together (chapter 1)
 %   wine.sliderMinAxisCorr  a molecule outside every dial gets its own
-%                           slider only if it drives an axis of the map
-%                           at least this strongly (chapter 2)
+%                           slider only if it follows an axis of the map
+%                           at least this closely: |r| (chapter 2)
 
 dataFile = fullfile(fileparts(mfilename('fullpath')), '..', 'data', 'wine.data');
 raw = readmatrix(dataFile, 'FileType', 'text');

@@ -67,11 +67,26 @@ for iMol = 1:nMolecules
     fprintf('%-22s %9.2f %9.2f   %9.2f %9.2f\n', names{iMol}, structCorr(iMol,:), stdCoeffs(iMol,:));
 end
 % The widget's controls: the dials from chapter 1, plus every molecule
-% outside the dials that drives an axis of the map with |structure
+% outside the dials that closely follows an axis of the map: |structure
 % correlation| >= wine.sliderMinAxisCorr.
 fprintf('\nWidget controls (single molecules need |corr| >= %.1f with LD1 or LD2):\n', wine.sliderMinAxisCorr);
 for c = model.controls
     fprintf('   %-9s %s\n', c.type, c.name);
+end
+
+% Following an axis is not the same as pushing the wine along it. The rule
+% above asks whether a molecule changes along the map in real wines; the
+% push is how far the map position moves when that molecule alone goes
+% through its whole observed range, which depends on the model's weights.
+% Ash and its alcalinity push almost as much as color intensity, but in
+% real wines they rise together and partly cancel out.
+isDial = strcmp({model.controls.type}, 'dial');
+loose = setdiff(1:nMolecules, [model.controls(isDial).idx]);
+push = vecnorm(model.V, 2, 2)' .* range(model.Z);
+fprintf('\nMolecules outside the dials: following an axis vs pushing the wine\n');
+fprintf('%-22s %12s %16s\n', 'Molecule', 'max |corr|', 'push (map units)');
+for iMol = loose
+    fprintf('%-22s %12.2f %16.1f\n', names{iMol}, max(abs(structCorr(iMol,:))), push(iMol));
 end
 
 axisLabels = cell(1, 2);
