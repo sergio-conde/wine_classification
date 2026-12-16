@@ -47,13 +47,36 @@ The other files are shared functions. `loadWine` holds the data and the settings
 
 ## How it was made
 
-**The story** started as my own sequence of ideas, in bullet points. I used Claude to expand them into paragraphs and edit them.
+**The question and the frame.** Mine: a counterfactual "heist" between wine
+varieties, told as a story that non-experts can follow.
 
-**The first exploration** is mostly my own code, in MATLAB, my primary language for 15+ years. It is kept in `archive/v0-exploration/`.
+**The analysis.** The first exploration (`archive/v0-exploration`) is mostly my
+own MATLAB code, written on 15+ years of MATLAB practice. The current version
+was built with Claude Code, which wrote the analysis and web code, proposed
+options and ran checks. I directed it and made the methodological decisions:
+using the groups of molecules as the sliders, where to cut the dendrogram and
+why, which loose molecule gets its own slider, checking the synthetic median
+against the closest real wine, and treating the χ² cutoff as a yardstick
+rather than a wall. I also questioned the results; one of those questions
+became a script of its own, the check on where to cut the tree.
 
-**The current version** was built with AI assistance (Claude Code), which wrote the code for the analysis and the web page, proposed options and ran checks. I made the decisions, such as letting the groups of molecules define the sliders, and I questioned the results. Asking why the tree is cut at |r| = 0.5, for example, led to `ch1_threshold`.
+**The story.** I wrote the core of it myself first, as a single paragraph in
+Spanish: the alchemist's wish, wines as small pieces of information, rigor as
+what turns a wish into the best alternative within reach, and the limits of
+what's possible. I then used Claude to turn it into chapters in English and
+edit them, adding details and corrections as short notes along the way.
+I reviewed every sentence, number and figure before publishing.
 
-A Python port, checked against the MATLAB results, is planned as part of my learning.
+**Review went both ways.** The AI caught inconsistencies in my drafts, such as
+a method detail that didn't match the code, and I caught and corrected its
+errors, such as a sentence that overstated a result. I keep a log of
+decisions and their reasoning as I go.
+
+**Next.** A Python port, checked against the MATLAB results, as part of my
+own learning.
+
+What's true, and what's worth saying, is my call. The AI helps me say it
+faster and check it harder.
 
 ## Data and license
 
