@@ -47,16 +47,13 @@ The other files are shared functions. `loadWine` holds the data and the settings
 
 ## How it was made
 
-What I did:
+**The story** started as my own sequence of ideas, in bullet points. I used Claude to expand them into paragraphs and edit them.
 
-- **The story:** the initial concept and how to tell it.
-- **The exploration:** the first look at the data, kept in `archive/v0-exploration/`.
-- **The decisions:** which methods to use and where to set the thresholds.
-- **The verification:** checking that the results hold.
+**The first exploration** is mostly my own code, in MATLAB, my primary language for 15+ years. It is kept in `archive/v0-exploration/`.
 
-The current version of the code and the web page were built with AI assistance (Claude Code), following those decisions.
+**The current version** was built with AI assistance (Claude Code), which wrote the code for the analysis and the web page, proposed options and ran checks. I made the decisions, such as letting the groups of molecules define the sliders, and I questioned the results. Asking why the tree is cut at |r| = 0.5, for example, led to `ch1_threshold`.
 
-The analysis is in MATLAB, my primary language for 15+ years. A Python port, checked against the MATLAB results, is planned as part of my learning.
+A Python port, checked against the MATLAB results, is planned as part of my learning.
 
 ## Data and license
 
